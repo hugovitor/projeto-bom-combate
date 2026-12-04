@@ -1,0 +1,60 @@
+export const PROJETO_CONFIG = {
+  nome: "Projeto Social Bom Combate",
+  nomeCurto: "Bom Combate",
+  subtitulo: "Jiu-Jitsu • Projeto Social",
+  igreja: "ADMIG Vicente Pires",
+  versiculo: "2 Timóteo 4:7",
+  cidade: "Brasília/DF",
+  descricaoInstitucional:
+    "O Bom Combate é uma iniciativa social, esportiva e cristã da igreja, voltada à formação, disciplina, saúde e acolhimento da comunidade.",
+  rodapeInstitucional:
+    "Bom Combate: projeto social da igreja, sujeito à aprovação institucional.",
+  contatoInstitucional:
+    process.env.NEXT_PUBLIC_CONTATO_INSTITUCIONAL ||
+    "Coordenação Bom Combate — ADMIG Vicente Pires",
+  regrasRegulamento: [
+    "Respeitar professores, colegas e limites individuais.",
+    "Chegar no horário e manter vestimentas limpas.",
+    "Retirar acessórios e cuidar do tatame.",
+    "Executar somente exercícios autorizados.",
+    "Parar imediatamente ao sinal de desconforto ou desistência.",
+    "Não utilizar jiu-jitsu para agredir ou intimidar.",
+    "Comunicar ausências, lesões e sintomas à equipe.",
+    "Respeitar procedimentos de entrada e retirada.",
+    "Não tolerar bullying, humilhação ou castigos físicos.",
+    "Agir com humildade, cooperação e respeito.",
+  ],
+  opcoesExperiencia: [
+    "Nunca pratiquei Jiu-Jitsu",
+    "Iniciante (menos de 6 meses)",
+    "Já pratiquei antes (retornando)",
+    "Praticante regular",
+  ],
+  opcoesFaixa: [
+    "Branca (iniciante)",
+    "Cinza",
+    "Amarela",
+    "Laranja",
+    "Verde",
+    "Azul",
+    "Roxa",
+    "Marrom",
+    "Preta",
+  ],
+  opcoesTurma: [
+    "Infantil (até 11 anos)",
+    "Juvenil (12 a 17 anos)",
+    "Adulto (18 anos ou mais)",
+    "A definir pela coordenação",
+  ],
+  opcoesParentesco: [
+    "Mãe",
+    "Pai",
+    "Avô / Avó",
+    "Tio / Tia",
+    "Irmão / Irmã",
+    "Tutor(a) Legal",
+    "Cônjuge",
+    "Outro",
+  ],
+} as const;

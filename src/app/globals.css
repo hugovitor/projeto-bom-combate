@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bc-red: #c81e2b;
+  --color-bc-red-dark: #a11520;
+  --color-bc-black: #111111;
+  --color-bc-ink: #1f2328;
+  --color-bc-muted: #5c636e;
+  --color-bc-canvas: #f6f6f4;
+  --color-bc-border: #e2e2df;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: var(--color-bc-canvas);
+    color: var(--color-bc-ink);
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont,
+      Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-break-after {
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .print-color-exact {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body {
+    background-color: #ffffff !important;
+  }
+}
