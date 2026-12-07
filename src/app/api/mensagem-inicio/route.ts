@@ -178,6 +178,58 @@ export async function PUT(request: Request) {
           { status: 502 }
         );
       }
+
+      const verificationUrl = new URL(webhookUrl);
+      verificationUrl.searchParams.set("action", "mensagemInicio");
+      if (secretToken) {
+        verificationUrl.searchParams.set("secretToken", secretToken);
+      }
+
+      const verificationResponse = await fetch(verificationUrl.toString(), {
+        method: "GET",
+        redirect: "follow",
+        cache: "no-store",
+      });
+      if (!verificationResponse.ok) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              "A planilha recebeu o pedido, mas não foi possível confirmar a mensagem salva.",
+          },
+          { status: 502 }
+        );
+      }
+
+      let verificationPayload: { ok?: boolean; message?: unknown; error?: string };
+      try {
+        verificationPayload = await verificationResponse.json();
+      } catch {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              "A resposta da Planilha Google não permitiu confirmar a mensagem salva. Verifique a implantação do Apps Script.",
+          },
+          { status: 502 }
+        );
+      }
+
+      if (
+        verificationPayload.ok === false ||
+        typeof verificationPayload.message !== "string" ||
+        verificationPayload.message !== body.message
+      ) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              "A Planilha Google não confirmou a mensagem salva. Verifique se a implantação do Apps Script está atualizada e tente novamente.",
+          },
+          { status: 502 }
+        );
+      }
+
       return NextResponse.json({ ok: true, message: body.message });
     }
 
