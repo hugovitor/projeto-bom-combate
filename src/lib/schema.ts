@@ -197,11 +197,11 @@ export const inscricaoSchema = z
   })
   .superRefine((data, ctx) => {
     const idade = calcularIdade(data.dataNascimento);
-    if (idade === null || idade < 4) {
+    if (idade === null || idade < 3) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["dataNascimento"],
-        message: "Informe uma data de nascimento válida (idade mínima de 4 anos).",
+        message: "Informe uma data de nascimento válida (idade mínima de 3 anos).",
       });
       return;
     }
