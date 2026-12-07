@@ -56,6 +56,7 @@ export async function GET(request: Request) {
     if (webhookUrl) {
       const url = new URL(webhookUrl);
       url.searchParams.set("action", "mensagemInicio");
+      url.searchParams.set("_", Date.now().toString());
       if (secretToken) url.searchParams.set("secretToken", secretToken);
 
       const response = await fetch(url.toString(), {
@@ -181,6 +182,7 @@ export async function PUT(request: Request) {
 
       const verificationUrl = new URL(webhookUrl);
       verificationUrl.searchParams.set("action", "mensagemInicio");
+      verificationUrl.searchParams.set("_", Date.now().toString());
       if (secretToken) {
         verificationUrl.searchParams.set("secretToken", secretToken);
       }
@@ -216,15 +218,36 @@ export async function PUT(request: Request) {
       }
 
       if (
-        verificationPayload.ok === false ||
-        typeof verificationPayload.message !== "string" ||
-        verificationPayload.message !== body.message
+        verificationPayload.ok === false
       ) {
         return NextResponse.json(
           {
             ok: false,
             error:
-              "A Planilha Google não confirmou a mensagem salva. Verifique se a implantação do Apps Script está atualizada e tente novamente.",
+              verificationPayload.error ||
+              "A Planilha Google recusou a leitura de confirmação. Verifique o token e a implantação do Apps Script.",
+          },
+          { status: 502 }
+        );
+      }
+
+      if (typeof verificationPayload.message !== "string") {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              "O Apps Script não reconheceu a consulta da mensagem. Publique uma nova implantação do arquivo Code.gs e tente novamente.",
+          },
+          { status: 502 }
+        );
+      }
+
+      if (verificationPayload.message !== body.message) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              "A planilha retornou um texto diferente do enviado. Verifique se a aba Configuracao contém a chave mensagemInicio e publique a versão atual do Apps Script.",
           },
           { status: 502 }
         );
