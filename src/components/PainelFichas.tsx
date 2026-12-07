@@ -12,9 +12,12 @@ import {
   Loader2,
   Lock,
   LogOut,
+  MessageCircle,
   Printer,
   RefreshCw,
+  Save,
   Search,
+  Send,
   ShieldAlert,
   Square,
   Users,
@@ -27,6 +30,31 @@ import { FichaImpressaoA4 } from "@/components/FichaImpressaoA4";
 type FiltroTipo = "todos" | "saude" | "acolhimento" | "menores" | "maiores";
 
 const SESSION_KEY = "bc_admin_password";
+const MAX_MESSAGE_LENGTH = 5000;
+
+function obterTelefoneWhatsApp(registro: RegistroInscricao): string | null {
+  const ehMenor = String(registro.tipoInscricao).toLowerCase().includes("menor");
+  const telefone = ehMenor
+    ? registro.telefoneResponsavel
+    : registro.telefonePrincipal;
+  const digitos = telefone.replace(/\D/g, "");
+
+  if (digitos.length === 10 || digitos.length === 11) return `55${digitos}`;
+  if (
+    digitos.length >= 12 &&
+    digitos.length <= 13 &&
+    digitos.startsWith("55")
+  ) {
+    return digitos;
+  }
+  return null;
+}
+
+function nomeDestinatario(registro: RegistroInscricao): string {
+  return String(registro.tipoInscricao).toLowerCase().includes("menor")
+    ? registro.nomeResponsavel
+    : registro.nomeAluno;
+}
 
 export function PainelFichas() {
   const [senha, setSenha] = useState("");
@@ -45,6 +73,24 @@ export function PainelFichas() {
     null
   );
   const [loteImpressao, setLoteImpressao] = useState<RegistroInscricao[]>([]);
+  const [mensagemInicio, setMensagemInicio] = useState("");
+  const [mensagemInicioSalva, setMensagemInicioSalva] = useState("");
+  const [salvandoMensagem, setSalvandoMensagem] = useState(false);
+  const [mensagemErro, setMensagemErro] = useState<string | null>(null);
+  const [mensagemStatus, setMensagemStatus] = useState<string | null>(null);
+  const [indiceFilaMensagem, setIndiceFilaMensagem] = useState<number | null>(
+    null
+  );
+
+  const destinatariosMensagem = useMemo(
+    () =>
+      registros.flatMap((registro) => {
+        const telefone = obterTelefoneWhatsApp(registro);
+        return telefone ? [{ registro, telefone }] : [];
+      }),
+    [registros]
+  );
+  const fichasSemTelefone = registros.length - destinatariosMensagem.length;
 
   async function carregarFichas(senhaParaUsar: string) {
     setCarregando(true);
@@ -74,10 +120,57 @@ export function PainelFichas() {
       setAutenticado(true);
       setOrigem(payload.origem);
       setRegistros(payload.registros || []);
+      await carregarMensagemInicio(senhaParaUsar);
     } catch {
       setErro("Erro de conexão ao consultar as fichas.");
     } finally {
       setCarregando(false);
+    }
+  }
+
+  async function carregarMensagemInicio(senhaParaUsar: string) {
+    setMensagemErro(null);
+    try {
+      const res = await fetch("/api/mensagem-inicio", {
+        headers: { "x-admin-password": senhaParaUsar },
+        cache: "no-store",
+      });
+      const payload = await res.json();
+      if (!res.ok) {
+        setMensagemErro(payload?.error || "Não foi possível carregar a mensagem.");
+        return;
+      }
+      setMensagemInicio(payload.message);
+      setMensagemInicioSalva(payload.message);
+    } catch {
+      setMensagemErro("Erro de conexão ao carregar a mensagem salva.");
+    }
+  }
+
+  async function salvarMensagemInicio() {
+    setSalvandoMensagem(true);
+    setMensagemErro(null);
+    setMensagemStatus(null);
+    try {
+      const res = await fetch("/api/mensagem-inicio", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-password": senha,
+        },
+        body: JSON.stringify({ message: mensagemInicio }),
+      });
+      const payload = await res.json();
+      if (!res.ok) {
+        setMensagemErro(payload?.error || "Não foi possível salvar a mensagem.");
+        return;
+      }
+      setMensagemInicioSalva(payload.message);
+      setMensagemStatus("Mensagem salva com sucesso.");
+    } catch {
+      setMensagemErro("Erro de conexão ao salvar a mensagem.");
+    } finally {
+      setSalvandoMensagem(false);
     }
   }
 
@@ -105,6 +198,27 @@ export function PainelFichas() {
     setSelecionados(new Set());
     setVisualizando(null);
     setLoteImpressao([]);
+    setMensagemInicio("");
+    setMensagemInicioSalva("");
+    setIndiceFilaMensagem(null);
+  }
+
+  function iniciarDisparoMensagem() {
+    setMensagemStatus(null);
+    setIndiceFilaMensagem(0);
+  }
+
+  function avancarFilaMensagem() {
+    if (indiceFilaMensagem === null) return;
+    const proximo = indiceFilaMensagem + 1;
+    if (proximo >= destinatariosMensagem.length) {
+      setMensagemStatus(
+        "Fila concluída. Confirme no WhatsApp quais mensagens foram enviadas."
+      );
+      setIndiceFilaMensagem(destinatariosMensagem.length);
+      return;
+    }
+    setIndiceFilaMensagem(proximo);
   }
 
   const filtrados = useMemo(() => {
@@ -355,6 +469,145 @@ export function PainelFichas() {
             </p>
           </div>
         </div>
+
+        <section className="rounded-2xl border border-[#e2e2df] bg-white p-4 shadow-xs space-y-4 sm:p-5">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+              <MessageCircle className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-[#111111]">
+                Mensagem sobre o início do projeto
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-[#5c636e]">
+                O texto fica salvo na Planilha Google. Para menores, a conversa
+                será com o responsável; para maiores, com o aluno. O WhatsApp
+                exige confirmar o envio em cada conversa.
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label
+              htmlFor="mensagem-inicio"
+              className="block text-xs font-semibold text-[#111111]"
+            >
+              Texto da mensagem ({mensagemInicio.length}/{MAX_MESSAGE_LENGTH})
+            </label>
+            <textarea
+              id="mensagem-inicio"
+              value={mensagemInicio}
+              onChange={(event) => {
+                setMensagemInicio(event.target.value);
+                setMensagemErro(null);
+                setMensagemStatus(null);
+                setIndiceFilaMensagem(null);
+              }}
+              maxLength={MAX_MESSAGE_LENGTH}
+              rows={5}
+              placeholder="Digite aqui o aviso sobre o início do projeto..."
+              className="w-full resize-y rounded-lg border border-[#d4d4d0] bg-white px-3.5 py-3 text-sm text-[#111111] placeholder:text-[#8a9099] focus:border-[#111111] focus:outline-none focus:ring-2 focus:ring-[#111111]/15"
+            />
+          </div>
+
+          {mensagemErro && (
+            <p role="alert" className="text-xs font-medium text-[#a11520]">
+              {mensagemErro}
+            </p>
+          )}
+          {mensagemStatus && (
+            <p role="status" className="text-xs font-medium text-emerald-800">
+              {mensagemStatus}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={salvarMensagemInicio}
+              disabled={
+                salvandoMensagem ||
+                mensagemInicio.length > MAX_MESSAGE_LENGTH ||
+                mensagemInicio === mensagemInicioSalva
+              }
+              className="inline-flex items-center gap-2 rounded-lg border border-[#d4d4d0] bg-white px-3.5 py-2.5 text-xs font-bold text-[#111111] hover:border-[#111111] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {salvandoMensagem ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Save className="h-4 w-4" />
+              )}
+              Salvar mensagem
+            </button>
+            <button
+              type="button"
+              onClick={iniciarDisparoMensagem}
+              disabled={
+                !mensagemInicioSalva.trim() ||
+                mensagemInicio !== mensagemInicioSalva ||
+                destinatariosMensagem.length === 0
+              }
+              className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-3.5 py-2.5 text-xs font-bold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-[#d4d4d0] disabled:text-[#7c828a]"
+            >
+              <Send className="h-4 w-4" />
+              Disparar para todos ({destinatariosMensagem.length})
+            </button>
+            {mensagemInicio !== mensagemInicioSalva && (
+              <span className="text-xs text-amber-800">
+                Salve o texto antes de iniciar o disparo.
+              </span>
+            )}
+          </div>
+
+          {fichasSemTelefone > 0 && (
+            <p className="text-xs text-amber-800">
+              {fichasSemTelefone} ficha(s) sem telefone válido do destinatário
+              serão ignoradas.
+            </p>
+          )}
+
+          {indiceFilaMensagem !== null &&
+            indiceFilaMensagem < destinatariosMensagem.length && (
+              <div className="flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-xs font-bold text-emerald-950">
+                    Contato {indiceFilaMensagem + 1} de{" "}
+                    {destinatariosMensagem.length}:{" "}
+                    {nomeDestinatario(
+                      destinatariosMensagem[indiceFilaMensagem].registro
+                    )}
+                  </p>
+                  <p className="mt-1 text-xs text-emerald-900">
+                    Abra a conversa, confirme o envio no WhatsApp e depois
+                    avance para o próximo contato.
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  <a
+                    href={`https://wa.me/${destinatariosMensagem[indiceFilaMensagem].telefone}?text=${encodeURIComponent(mensagemInicioSalva)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() =>
+                      setMensagemStatus(
+                        "Conversa aberta. Confirme o envio no WhatsApp antes de avançar."
+                      )
+                    }
+                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-700 px-3.5 py-2.5 text-xs font-bold text-white hover:bg-emerald-800"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    Abrir WhatsApp
+                  </a>
+                  <button
+                    type="button"
+                    onClick={avancarFilaMensagem}
+                    className="inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-300 bg-white px-3.5 py-2.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
+                  >
+                    Próximo
+                  </button>
+                </div>
+              </div>
+            )}
+        </section>
 
         {erro && (
           <div

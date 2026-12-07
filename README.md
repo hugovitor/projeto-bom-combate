@@ -71,6 +71,9 @@ O sistema gera cada ficha em **2 páginas A4 padronizadas** no visual do *Cadern
   - Filtrar por **Atenção Saúde**, **Acolhimento**, **Menores** ou **Maiores**;
   - Pré-visualizar a ficha completa em A4;
   - Imprimir **uma ficha individual** ou selecionar várias e clicar em **Imprimir selecionadas** em lote para arquivar na pasta da igreja.
+  - Salvar uma mensagem sobre o início do projeto na planilha e percorrer os contatos pelo botão **Disparar para todos**. Menores recebem no WhatsApp do responsável; maiores, no próprio WhatsApp. O WhatsApp abre uma conversa por vez com o texto preenchido, e a coordenação precisa confirmar cada envio manualmente.
+
+  Para habilitar esse recurso, atualize o código do Apps Script na planilha com o arquivo [`google-apps-script/Code.gs`](google-apps-script/Code.gs) e publique uma nova versão da implantação. A mensagem salva ficará na aba **`Configuracao`**.
 
 ---
 

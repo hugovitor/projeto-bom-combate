@@ -144,6 +144,17 @@ const FIELD_KEYS = [
 function doGet(e) {
   const params = (e && e.parameter) || {};
 
+  if (params.action === "mensagemInicio") {
+    if (SECRET_TOKEN && params.secretToken !== SECRET_TOKEN) {
+      return jsonResponse({
+        ok: false,
+        error: "Token de autenticação inválido.",
+      });
+    }
+
+    return jsonResponse({ ok: true, message: getMessageInicio() });
+  }
+
   if (params.action === "listar") {
     if (SECRET_TOKEN && params.secretToken !== SECRET_TOKEN) {
       return jsonResponse({
@@ -201,6 +212,19 @@ function doPost(e) {
         ok: false,
         error: "Token de autenticação inválido.",
       });
+    }
+
+    const params = (e && e.parameter) || {};
+    if (params.action === "salvarMensagemInicio") {
+      if (typeof data.message !== "string" || data.message.length > 5000) {
+        return jsonResponse({
+          ok: false,
+          error: "A mensagem deve ter até 5000 caracteres.",
+        });
+      }
+
+      saveMessageInicio(data.message);
+      return jsonResponse({ ok: true });
     }
 
     const sheet = getOrCreateSheet();
@@ -272,6 +296,38 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+function getMessageInicio() {
+  const sheet = getOrCreateSettingsSheet();
+  if (sheet.getLastRow() < 2) return "";
+
+  const settings = sheet.getRange(2, 1, sheet.getLastRow() - 1, 2).getValues();
+  const setting = settings.find((row) => row[0] === "mensagemInicio");
+  return setting ? String(setting[1] || "") : "";
+}
+
+function saveMessageInicio(message) {
+  const sheet = getOrCreateSettingsSheet();
+  const lastRow = sheet.getLastRow();
+  if (lastRow >= 2) {
+    const keys = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    const index = keys.findIndex((row) => row[0] === "mensagemInicio");
+    if (index >= 0) {
+      sheet.getRange(index + 2, 2).setValue(message);
+      return;
+    }
+  }
+
+  sheet.appendRow(["mensagemInicio", message]);
+}
+
+function getOrCreateSettingsSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName("Configuracao");
+  if (!sheet) sheet = ss.insertSheet("Configuracao");
+  if (sheet.getLastRow() === 0) sheet.appendRow(["Chave", "Valor"]);
+  return sheet;
 }
 
 function jsonResponse(payload) {
