@@ -215,7 +215,8 @@ function doPost(e) {
     }
 
     const params = (e && e.parameter) || {};
-    if (params.action === "salvarMensagemInicio") {
+    const action = data.action || params.action;
+    if (action === "salvarMensagemInicio") {
       if (typeof data.message !== "string" || data.message.length > 5000) {
         return jsonResponse({
           ok: false,

@@ -161,14 +161,44 @@ export async function PUT(request: Request) {
       const url = new URL(webhookUrl);
       url.searchParams.set("action", "salvarMensagemInicio");
 
-      const response = await fetch(url.toString(), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ secretToken, message: body.message }),
-        redirect: "follow",
-        cache: "no-store",
-      });
-      const payload = await response.json();
+      let response: Response;
+      try {
+        response = await fetch(url.toString(), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "salvarMensagemInicio",
+            secretToken,
+            message: body.message,
+          }),
+          redirect: "follow",
+          cache: "no-store",
+        });
+      } catch (error) {
+        console.error("[Bom Combate] Erro de rede ao salvar mensagem:", error);
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              "Não foi possível conectar ao Apps Script. Verifique GOOGLE_SHEETS_WEBHOOK_URL e tente novamente.",
+          },
+          { status: 502 }
+        );
+      }
+
+      let payload: { ok?: boolean; error?: string } | null = null;
+      try {
+        payload = await response.json();
+      } catch {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              "O Apps Script respondeu em formato inválido. Publique uma nova versão do arquivo Code.gs.",
+          },
+          { status: 502 }
+        );
+      }
       if (!response.ok || payload?.ok !== true) {
         return NextResponse.json(
           {
